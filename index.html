@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Visor 3D Planta San Bernardo | Recupac</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" />
+  <link rel="stylesheet" href="./css/styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <canvas id="viewport" aria-label="Escena 3D de Planta San Bernardo"></canvas>
+
+    <!-- Mira central para modo caminata -->
+    <div id="crosshair" class="hidden" aria-hidden="true"></div>
+
+    <!-- Barra superior -->
+    <header id="topbar" class="panel-surface">
+      <div class="brand">
+        <img src="./assets/Recupac_original_V01.jpg" alt="Recupac" class="brand-logo" />
+        <div class="brand-text">
+          <h1>Planta San Bernardo</h1>
+          <p class="subtitle">Recupac · Coipsa</p>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <button id="btn-mode" type="button" class="btn btn-primary" aria-pressed="false" title="Alternar entre Órbita y Caminata 1,70 m (Atajo: V)">
+          <span id="btn-mode-label">Órbita</span>
+          <kbd>V</kbd>
+        </button>
+
+        <label class="field-inline" for="select-quality">
+          <span>Calidad</span>
+          <select id="select-quality">
+            <option value="low">Baja</option>
+            <option value="medium" selected>Media</option>
+            <option value="high">Alta</option>
+          </select>
+        </label>
+
+        <label class="checkbox-pill" for="chk-ssao">
+          <input id="chk-ssao" type="checkbox" />
+          <span>SSAO</span>
+        </label>
+
+        <button id="btn-toggle-sidebar" type="button" class="btn btn-secondary" aria-expanded="true" aria-controls="sidebar-left">
+          Capas y cámaras
+        </button>
+      </div>
+
+      <div id="perf-hud" aria-live="polite">
+        <span id="hud-fps" class="tabular">0 FPS</span>
+        <span class="sep">·</span>
+        <span id="hud-load" class="tabular">Cargando...</span>
+      </div>
+    </header>
+
+    <!-- Panel izquierdo: Cámaras fijas y Capas -->
+    <aside id="sidebar-left" class="panel-surface" aria-label="Controles de cámara y capas">
+      <section class="panel-section">
+        <h2>Cámaras fijas</h2>
+        <div id="camera-grid" class="camera-grid" role="group" aria-label="Vistas predefinidas"></div>
+      </section>
+
+      <section class="panel-section">
+        <div class="section-header">
+          <h2>Capas</h2>
+          <div class="mini-actions">
+            <button id="btn-layers-all" type="button" class="btn-link">Todas</button>
+            <button id="btn-layers-none" type="button" class="btn-link">Ninguna</button>
+          </div>
+        </div>
+        <div id="layer-list" class="layer-list"></div>
+      </section>
+    </aside>
+
+    <!-- Panel derecho: Ficha técnica del equipo -->
+    <aside id="panel-equipment" class="panel-surface hidden" aria-label="Ficha técnica del equipo seleccionado">
+      <div class="eq-header">
+        <div>
+          <span id="eq-code" class="eq-code tabular">sin dato</span>
+          <h2 id="eq-name">Equipo</h2>
+        </div>
+        <button id="btn-close-eq" type="button" class="btn-icon" aria-label="Cerrar ficha técnica">×</button>
+      </div>
+      <div id="eq-body" class="eq-body"></div>
+    </aside>
+
+    <!-- Aviso de modo caminata -->
+    <div id="walk-hint" class="panel-surface hidden" role="status" aria-live="polite">
+      <strong>Modo caminata (1,70 m)</strong> · WASD / Flechas: mover · Shift: correr · Clic: capturar vista / inspeccionar · <kbd>Esc</kbd>: soltar cursor · <kbd>V</kbd>: Órbita
+    </div>
+
+    <!-- Overlay de carga / error WebGL2 -->
+    <div id="loader-overlay" role="dialog" aria-modal="true" aria-labelledby="loader-title">
+      <div class="loader-card panel-surface">
+        <div class="loader-brand">
+          <img src="./assets/Recupac_original_V01.jpg" alt="Recupac" class="brand-logo" />
+        </div>
+        <h2 id="loader-title">Cargando modelo 3D de Planta San Bernardo</h2>
+        <p id="loader-status">Inicializando WebGL2 y entorno HDR...</p>
+        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-track">
+          <div id="progress-fill" class="progress-fill"></div>
+        </div>
+        <div class="progress-meta tabular">
+          <span id="progress-pct">0%</span>
+          <span id="progress-mb">0,00 / 6,40 MB</span>
+        </div>
+        <div id="webgl-error" class="error-box hidden" role="alert"></div>
+      </div>
+    </div>
+
+    <!-- Overlay de acceso protegido -->
+    <div id="auth-overlay" class="hidden" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+      <form id="auth-form" class="loader-card panel-surface auth-card">
+        <div class="loader-brand">
+          <img src="./assets/Recupac_original_V01.jpg" alt="Recupac" class="brand-logo" />
+        </div>
+        <h2 id="auth-title">Visor 3D Planta San Bernardo</h2>
+        <p class="auth-subtitle">Ingresa la clave de acceso para descifrar el modelo</p>
+        <label class="auth-label" for="auth-password">Clave de acceso</label>
+        <input id="auth-password" class="auth-input" type="password" autocomplete="current-password" required />
+        <div id="auth-error" class="error-box hidden" role="alert"></div>
+        <button id="auth-submit" type="submit" class="btn btn-auth">Ingresar</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    if (window.location.protocol === 'file:') {
+      var st = document.getElementById('loader-status');
+      var err = document.getElementById('webgl-error');
+      if (st) st.textContent = 'Bloqueado por abrir como archivo local (file://)';
+      if (err) {
+        err.textContent = 'Chrome bloquea los módulos 3D y archivos JSON al abrir index.html con doble clic (CORS). Cierra esta pestaña y ejecuta abrir_visor.bat en la carpeta visor_web/.';
+        err.classList.remove('hidden');
+      }
+    }
+  </script>
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
