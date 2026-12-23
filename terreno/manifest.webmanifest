@@ -1,0 +1,22 @@
+{
+  "name": "Cuaderno de terreno · San Bernardo",
+  "short_name": "Terreno SB",
+  "lang": "es",
+  "display": "standalone",
+  "scope": "./",
+  "start_url": "./",
+  "background_color": "#f0f3ef",
+  "theme_color": "#143c33",
+  "icons": [
+    {
+      "src": "icon.png",
+      "type": "image/png",
+      "sizes": "192x192"
+    },
+    {
+      "src": "icon512.png",
+      "type": "image/png",
+      "sizes": "512x512"
+    }
+  ]
+}
